@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shared Property Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #eef2f6;
+            color: #333;
+            padding: 0;
+        }
+        .container {
+            max-width: none;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px 24px 24px 300px;
+        }
+        h1 {
+            color: #fff;
+            font-size: 1.45em;
+            line-height: 1.25;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+        .header-row {
+            position: fixed;
+            inset: 0 auto auto 0;
+            z-index: 20;
+            width: 260px;
+            min-height: 140px;
+            padding: 24px 20px 16px;
+            background: #17324d;
+            border-right: 1px solid rgba(255,255,255,0.08);
+        }
+        .lang-btn {
+            width: 100%;
+            background: rgba(255,255,255,0.12);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.18);
+            padding: 9px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .lang-btn:hover { background: rgba(255,255,255,0.2); }
+        .tabs {
+            position: fixed;
+            inset: 140px auto 0 0;
+            z-index: 20;
+            width: 260px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 0;
+            padding: 12px 14px 20px;
+            overflow-y: auto;
+            background: #17324d;
+            border-right: 1px solid rgba(255,255,255,0.08);
+        }
+        .tab-btn {
+            width: 100%;
+            padding: 12px 14px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-weight: 700;
+            color: #dbe8f2;
+            border-radius: 6px;
+            transition: 0.2s;
+            font-size: 0.95em;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { background: rgba(255,255,255,0.09); color: #fff; }
+        .tab-btn.active { background: #0066CC; color: #fff; }
+        .tab-content {
+            display: none;
+            background: #fff;
+            border: 1px solid #dfe6ee;
+            border-radius: 8px;
+            padding: 18px 14px;
+            box-shadow: 0 16px 40px rgba(23, 50, 77, 0.08);
+        }
+        .tab-content.active { display: block; }
+        .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 15px; padding: 12px; background: #f5f8fb; border: 1px solid #e0e8f0; border-radius: 6px; }
+        .filter-bar label { font-weight: 600; white-space: nowrap; }
+        .filter-bar select { padding: 6px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9em; }
+        .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; min-width: 600px; }
+        th, td { padding: 8px 6px; border-bottom: 1px solid #ddd; text-align: left; white-space: nowrap; }
+        th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; z-index: 1; color: #17324d; }
+        tr:hover { background: #f1f5f9; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; align-items: flex-end; }
+        .form-row input, .form-row select, .form-row textarea { padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9em; flex: 1 1 auto; min-width: 120px; }
+        .form-row textarea { resize: vertical; min-height: 60px; }
+        .form-row button { padding: 8px 18px; background: #27ae60; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; flex: 0 0 auto; }
+        .form-row button:hover { background: #219a52; }
+        .delete-btn { background: #e74c3c; color: #fff; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 0.8em; }
+        .delete-btn:hover { background: #c0392b; }
+        .dashboard-note { font-style: italic; color: #17324d; background: #eaf2f8; border: 1px solid #cfe0ef; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9em; }
+        .payment-summary { font-size: 0.85em; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+        .payment-badge {
+            display: inline-block; padding: 3px 6px; border-radius: 4px; font-size: 0.75em; font-weight: 600;
+            cursor: pointer; border: 1px solid rgba(0,0,0,0.1); transition: background 0.2s; user-select: none;
+        }
+        .payment-badge.paid { background: #2ecc71; color: #fff; }
+        .payment-badge.waiting { background: #f1c40f; color: #000; }
+        .payment-badge.delayed { background: #e74c3c; color: #fff; }
+        .payment-badge:hover { opacity: 0.85; }
+        .badge-summary { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 0.8em; font-weight: 600; margin-right: 3px; }
+        .badge-paid { background: #2ecc71; color: #fff; }
+        .badge-waiting { background: #f1c40f; color: #000; }
+        .badge-delayed { background: #e74c3c; color: #fff; }
+        .print-btn { background: #2c3e50; color: #fff; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-weight: 600; margin-bottom: 15px; }
+        .print-btn:hover { background: #1a252f; }
+        .totals-box { background: #f8f9fa; border-radius: 6px; padding: 12px; margin-top: 15px; display: flex; flex-wrap: wrap; gap: 20px; font-weight: 600; }
+        .drag-handle { cursor: grab; font-size: 1.2em; color: #888; padding: 0 4px; user-select: none; }
+        .drag-handle:active { cursor: grabbing; }
+        tr.dragging { opacity: 0.5; }
+        tr.drag-over { background: #e3f2fd; }
+        .editable-notes, .editable-date { cursor: text; min-width: 80px; display: inline-block; outline: none; }
+        .editable-notes:empty::before { content: attr(data-placeholder); color: #aaa; }
+        .editable-date:empty::before { content: attr(data-placeholder); color: #aaa; }
+        .flat-id-input { width: 100px; }
+        .filter-note { font-size: 0.85em; color: #888; margin-left: 10px; }
+
+        /* ========== RESPONSIVE ========== */
+        @media screen and (max-width: 768px) {
+            body { padding: 0; }
+            .container { padding: 160px 10px 12px; }
+            h1 { font-size: 1.25em; margin: 0; }
+            .header-row {
+                width: 100%;
+                min-height: 78px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 14px 12px;
+                border-right: none;
+                border-bottom: 1px solid rgba(255,255,255,0.1);
+            }
+            .lang-btn { width: auto; min-width: 72px; }
+            .tabs {
+                inset: 78px 0 auto 0;
+                width: 100%;
+                flex-direction: row;
+                gap: 6px;
+                padding: 10px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                border-right: none;
+                border-bottom: 1px solid rgba(255,255,255,0.1);
+            }
+            .tab-btn { flex: 0 0 auto; width: auto; text-align: center; padding: 9px 12px; }
+            .tab-content { padding: 10px 5px; }
+            .form-row { flex-direction: column; align-items: stretch; }
+            .form-row input, .form-row select, .form-row textarea, .form-row button { width: 100%; min-width: 0; flex: none; }
+            table { font-size: 0.8em; }
+            th, td { padding: 6px 4px; }
+            .payment-summary { gap: 2px; }
+            .payment-badge { padding: 2px 4px; font-size: 0.7em; }
+            .dashboard-note { font-size: 0.85em; }
+            .totals-box { flex-direction: column; gap: 8px; }
+        }
+        @media screen and (max-width: 480px) {
+            h1 { font-size: 1.2em; }
+            .tab-btn { font-size: 0.8em; padding: 6px; }
+            .form-row input, .form-row select, .form-row textarea { font-size: 0.8em; padding: 6px 8px; }
+            .form-row button { padding: 6px 12px; font-size: 0.85em; }
+            th, td { padding: 4px 3px; font-size: 0.75em; }
+        }
+
+        /* RTL */
+        body[dir="rtl"] .container, html[dir="rtl"] .container { padding: 24px 300px 24px 24px; }
+        body[dir="rtl"] .header-row, html[dir="rtl"] .header-row {
+            inset: 0 0 auto auto;
+            border-right: none;
+            border-left: 1px solid rgba(255,255,255,0.08);
+        }
+        body[dir="rtl"] .tabs, html[dir="rtl"] .tabs {
+            inset: 140px 0 0 auto;
+            border-right: none;
+            border-left: 1px solid rgba(255,255,255,0.08);
+        }
+        body[dir="rtl"] h1, html[dir="rtl"] h1,
+        body[dir="rtl"] .tab-btn, html[dir="rtl"] .tab-btn { text-align: right; }
+        body[dir="rtl"] .form-row { direction: rtl; }
+        body[dir="rtl"] th, body[dir="rtl"] td { text-align: right; }
+        .currency-icon { vertical-align: middle; margin-right: 2px; }
+        body[dir="rtl"] .currency-icon { margin-right: 0; margin-left: 2px; }
+
+        @media screen and (max-width: 768px) {
+            body[dir="rtl"] .container, html[dir="rtl"] .container { padding: 160px 10px 12px; }
+            body[dir="rtl"] .header-row, html[dir="rtl"] .header-row {
+                inset: 0 0 auto 0;
+                border-left: none;
+            }
+            body[dir="rtl"] .tabs, html[dir="rtl"] .tabs {
+                inset: 78px 0 auto 0;
+                border-left: none;
+            }
+        }
+
+        /* ---------- PRINT STYLES ---------- */
+        @media print {
+            body { background: white; padding: 0; }
+            .container { padding: 0 !important; }
+            body.printing-leases > .container > .tabs,
+            body.printing-leases > .container > .header-row,
+            body.printing-leases .tab-content:not(#leases),
+            body.printing-leases .filter-bar,
+            body.printing-leases .delete-btn,
+            body.printing-leases .drag-handle,
+            body.printing-leases .form-row,
+            body.printing-leases .dashboard-note,
+            body.printing-leases .print-btn:not(.print-leases-btn) {
+                display: none !important;
+            }
+            body.printing-leases #leases {
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            body.printing-leases .table-wrapper {
+                overflow: visible !important;
+            }
+            body.printing-leases table {
+                font-size: 0.75em;
+                min-width: auto;
+            }
+            body.printing-leases .print-leases-btn {
+                display: none !important;
+            }
+            @page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+            .tabs, .form-row, .delete-btn, .print-btn, .dashboard-note, .lang-btn, .drag-handle, .filter-bar, .header-row {
+                display: none !important;
+            }
+            .tab-content { box-shadow: none; border: none; padding: 10px; }
+            .container { max-width: 100%; }
+            .totals-box { background: #eee; }
+            .table-wrapper { overflow-x: visible; }
+            table { font-size: 0.8em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-row">
+            <h1>🏠 <span data-i18n="appTitle">Property Management</span></h1>
+            <button class="lang-btn" id="langToggle">AR</button>
+        </div>
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard" data-i18n="tabDashboard">📊 Dashboard</button>
+            <button class="tab-btn" data-tab="owners" data-i18n="tabOwners">👤 Owners</button>
+            <button class="tab-btn" data-tab="tenants" data-i18n="tabTenants">👥 Tenants</button>
+            <button class="tab-btn" data-tab="properties" data-i18n="tabProperties">🏡 Properties</button>
+            <button class="tab-btn" data-tab="leases" data-i18n="tabLeases">📄 Leases</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard-note" data-i18n="dashboardNote">🔄 Live shared view – data stored in Firebase.</div>
+            <div class="filter-bar">
+                <label for="filter-owner-dashboard">👤 <span data-i18n="filterByOwner">Filter by Owner</span>:</label>
+                <select id="filter-owner-dashboard" onchange="applyOwnerFilter(this.value)">
+                    <option value="all" data-i18n="allOwners">All Owners</option>
+                </select>
+                <span class="filter-note" id="filter-note-dashboard"></span>
+            </div>
+            <button class="print-btn" onclick="window.print()" data-i18n="printButton">🖨️ Print Dashboard</button>
+            <div class="table-wrapper">
+                <table id="dashboard-table">
+                    <thead>
+                        <tr>
+                            <th style="width:30px;"></th>
+                            <th data-i18n="leaseId">Lease ID</th>
+                            <th data-i18n="propertyAddress">Property Address</th>
+                            <th data-i18n="tenantFlatId">Tenant Flat ID</th>
+                            <th data-i18n="tenantName">Tenant Name</th>
+                            <th data-i18n="tenantPhone">Tenant Phone</th>
+                            <th data-i18n="ownerName">Owner Name</th>
+                            <th data-i18n="ownerPhone">Owner Phone</th>
+                            <th data-i18n="startDate">Start</th>
+                            <th data-i18n="endDate">End</th>
+                            <th data-i18n="remainingDays">Remaining (days)</th>
+                            <th data-i18n="installment">Installment</th>
+                            <th data-i18n="paymentStatus">Payment Status</th>
+                            <th data-i18n="ejarFees">Ejar Fees</th>
+                            <th data-i18n="contractStatus">Contract Status</th>
+                            <th data-i18n="notes">Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="dashboard-summary" class="totals-box"></div>
+        </div>
+
+        <!-- Owners Tab -->
+        <div id="owners" class="tab-content">
+            <div class="form-row">
+                <input type="text" id="owner-name" placeholder="Full Name" data-i18n-placeholder="ownerNamePlaceholder" required>
+                <input type="text" id="owner-phone" placeholder="Phone" data-i18n-placeholder="phonePlaceholder">
+                <button onclick="addOwner()" data-i18n="addOwnerButton">➕ Add Owner</button>
+            </div>
+            <div class="table-wrapper">
+                <table id="owners-table">
+                    <thead><tr><th data-i18n="ownerId">Owner ID</th><th data-i18n="name">Name</th><th data-i18n="phone">Phone</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tenants Tab -->
+        <div id="tenants" class="tab-content">
+            <div class="form-row">
+                <span style="white-space: nowrap; padding: 8px 0; font-weight:600;">F</span>
+                <input type="number" id="tenant-flat-number" placeholder="Number (e.g. 101)" min="1" class="flat-id-input" data-i18n-placeholder="flatNumberPlaceholder">
+                <input type="text" id="tenant-name" placeholder="Full Name" data-i18n-placeholder="tenantNamePlaceholder" required>
+                <input type="text" id="tenant-phone" placeholder="Phone" data-i18n-placeholder="phonePlaceholder">
+                <input type="text" id="tenant-contract" placeholder="Contract Number" data-i18n-placeholder="contractNumberPlaceholder">
+                <input type="text" id="tenant-electricity" placeholder="Electricity Account Number" data-i18n-placeholder="electricityAccountPlaceholder">
+                <input type="text" id="tenant-meter" placeholder="Meter Number" data-i18n-placeholder="meterNumberPlaceholder">
+                <button onclick="addTenant()" data-i18n="addTenantButton">➕ Add Tenant</button>
+            </div>
+            <div class="filter-bar">
+                <label for="filter-owner-tenants">👤 <span data-i18n="filterByOwner">Filter by Owner</span>:</label>
+                <select id="filter-owner-tenants" onchange="applyOwnerFilter(this.value)">
+                    <option value="all" data-i18n="allOwners">All Owners</option>
+                </select>
+                <span class="filter-note" data-i18n="filterTenantsNote">(shows tenants in filtered leases)</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="tenants-table">
+                    <thead><tr>
+                        <th style="width:30px;"></th>
+                        <th data-i18n="flatIdHeader">Flat ID</th>
+                        <th data-i18n="name">Name</th>
+                        <th data-i18n="phone">Phone</th>
+                        <th data-i18n="contractNumber">Contract No.</th>
+                        <th data-i18n="electricityAccountNumber">Electricity Account No.</th>
+                        <th data-i18n="meterNumber">Meter No.</th>
+                        <th></th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Properties Tab -->
+        <div id="properties" class="tab-content">
+            <div class="form-row">
+                <input type="text" id="property-address" placeholder="Address" data-i18n-placeholder="addressPlaceholder" required>
+                <select id="property-owner-id" required>
+                    <option value="" data-i18n="selectOwner">Select Owner</option>
+                </select>
+                <button onclick="addProperty()" data-i18n="addPropertyButton">➕ Add Property</button>
+            </div>
+            <div class="filter-bar">
+                <label for="filter-owner-properties">👤 <span data-i18n="filterByOwner">Filter by Owner</span>:</label>
+                <select id="filter-owner-properties" onchange="applyOwnerFilter(this.value)">
+                    <option value="all" data-i18n="allOwners">All Owners</option>
+                </select>
+            </div>
+            <div class="table-wrapper">
+                <table id="properties-table">
+                    <thead><tr><th data-i18n="propertyId">Property ID</th><th data-i18n="address">Address</th><th data-i18n="ownerId">Owner ID</th><th data-i18n="ownerName">Owner Name</th><th></th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Leases Tab -->
+        <div id="leases" class="tab-content">
+            <div class="form-row">
+                <select id="lease-property-id" required>
+                    <option value="" data-i18n="selectProperty">Select Property</option>
+                </select>
+                <select id="lease-tenant-flatid" required>
+                    <option value="" data-i18n="selectTenant">Select Tenant Flat ID</option>
+                </select>
+                <input type="date" id="lease-start" required>
+                <input type="date" id="lease-end" required>
+                <input type="number" id="lease-totalrent" placeholder="Total Rent" data-i18n-placeholder="totalRentPlaceholder" step="0.01" required>
+                <input type="number" id="lease-numpayments" placeholder="No. of Payments" data-i18n-placeholder="numPaymentsPlaceholder" min="1" value="1" required>
+                <select id="lease-ejarfees">
+                    <option value="not paid" data-i18n="ejarNotPaid">Ejar Not Paid</option>
+                    <option value="paid" data-i18n="ejarPaid">Ejar Paid</option>
+                </select>
+                <select id="lease-contractstatus">
+                    <option value="waiting fees" data-i18n="contractWaiting">Waiting Fees</option>
+                    <option value="active" data-i18n="contractActive">Active</option>
+                    <option value="failed" data-i18n="contractFailed">Failed</option>
+                </select>
+                <textarea id="lease-notes" placeholder="Notes" data-i18n-placeholder="notesPlaceholder" rows="2"></textarea>
+                <button onclick="addLease()" data-i18n="addLeaseButton">➕ Add Lease</button>
+            </div>
+            <div class="filter-bar">
+                <label for="filter-owner-leases">👤 <span data-i18n="filterByOwner">Filter by Owner</span>:</label>
+                <select id="filter-owner-leases" onchange="applyOwnerFilter(this.value)">
+                    <option value="all" data-i18n="allOwners">All Owners</option>
+                </select>
+                <span class="filter-note" id="filter-note-leases"></span>
+            </div>
+            <button class="print-btn print-leases-btn" onclick="printLeases()" data-i18n="printLeasesButton">🖨️ Print Leases</button>
+            <div class="table-wrapper">
+                <table id="leases-table">
+                    <thead><tr>
+                        <th style="width:30px;"></th>
+                        <th data-i18n="leaseId">Lease ID</th><th data-i18n="property">Property</th><th data-i18n="tenantFlatId">Tenant Flat ID</th>
+                        <th data-i18n="tenantName">Tenant Name</th><th data-i18n="startDate">Start</th><th data-i18n="endDate">End</th>
+                        <th data-i18n="totalRent">Total Rent</th><th data-i18n="installment">Installment</th>
+                        <th data-i18n="payments">Payments</th><th data-i18n="ejar">Ejar</th>
+                        <th data-i18n="contract">Contract</th><th data-i18n="notes">Notes</th><th></th>
+                    </tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+
+    <script>
+        // ⚠️ REPLACE WITH YOUR OWN FIREBASE CONFIG ⚠️
+        const firebaseConfig = {
+        apiKey: "AIzaSyAi4eSOsb6zk-whT-7fNGebrN4hhDSr9k8",
+        authDomain: "property-management-dash-e3ca3.firebaseapp.com",
+        projectId: "property-management-dash-e3ca3",
+        storageBucket: "property-management-dash-e3ca3.firebasestorage.app",
+        messagingSenderId: "335833180303",
+        appId: "1:335833180303:web:20145f9474fb6630db68fa"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const CURRENCY_ICON = `<svg class="currency-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="opacity:1;"><path fill="none" d="m20 19.5l-5.5 1.2m0-16.7v11.22a1 1 0 0 0 1.242.97L20 15.2M2.978 19.351l5.549-1.363A2 2 0 0 0 10 16V2m10 8L4 13.5"/></svg>`;
+
+        // ---------- TRANSLATIONS ----------
+        const translations = {
+            en: {
+                appTitle: "Property Management",
+                tabDashboard: "📊 Dashboard",
+                tabOwners: "👤 Owners",
+                tabTenants: "👥 Tenants",
+                tabProperties: "🏡 Properties",
+                tabLeases: "📄 Leases",
+                dashboardNote: "🔄 Live shared view – data stored in Firebase.",
+                printButton: "🖨️ Print Dashboard",
+                printLeasesButton: "🖨️ Print Leases",
+                leaseId: "Lease ID",
+                propertyAddress: "Property Address",
+                tenantFlatId: "Tenant Flat ID",
+                tenantName: "Tenant Name",
+                tenantPhone: "Tenant Phone",
+                ownerName: "Owner Name",
+                ownerPhone: "Owner Phone",
+                startDate: "Start",
+                endDate: "End",
+                remainingDays: "Remaining (days)",
+                installment: "Installment",
+                paymentStatus: "Payment Status",
+                ejarFees: "Ejar Fees",
+                contractStatus: "Contract Status",
+                totalPaid: "💰 Total Paid",
+                totalDelayed: "⏳ Total Delayed",
+                paid: "Paid",
+                waiting: "Waiting",
+                delayed: "Delayed",
+                selectOwner: "Select Owner",
+                selectProperty: "Select Property",
+                selectTenant: "Select Tenant Flat ID",
+                addOwnerButton: "➕ Add Owner",
+                addTenantButton: "➕ Add Tenant",
+                addPropertyButton: "➕ Add Property",
+                addLeaseButton: "➕ Add Lease",
+                ownerId: "Owner ID",
+                name: "Name",
+                phone: "Phone",
+                flatIdHeader: "Flat ID",
+                contractNumber: "Contract No.",
+                electricityAccountNumber: "Electricity Account No.",
+                meterNumber: "Meter No.",
+                propertyId: "Property ID",
+                address: "Address",
+                totalRent: "Total Rent",
+                payments: "Payments",
+                ejar: "Ejar",
+                contract: "Contract",
+                notes: "Notes",
+                property: "Property",
+                ejarPaid: "Paid",
+                ejarNotPaid: "Not Paid",
+                contractActive: "Active",
+                contractWaiting: "Waiting Fees",
+                contractFailed: "Failed",
+                ownerNamePlaceholder: "Full Name",
+                phonePlaceholder: "Phone",
+                flatNumberPlaceholder: "Number (e.g. 101)",
+                tenantNamePlaceholder: "Full Name",
+                contractNumberPlaceholder: "Contract Number",
+                electricityAccountPlaceholder: "Electricity Account Number",
+                meterNumberPlaceholder: "Meter Number",
+                addressPlaceholder: "Address",
+                totalRentPlaceholder: "Total Rent",
+                numPaymentsPlaceholder: "No. of Payments",
+                notesPlaceholder: "Notes",
+                filterByOwner: "Filter by Owner",
+                allOwners: "All Owners",
+                filterTenantsNote: "(shows tenants in filtered leases)",
+                dragDisabledNote: "Drag disabled when filter active"
+            },
+            ar: {
+                appTitle: "إدارة العقارات",
+                tabDashboard: "📊 لوحة التحكم",
+                tabOwners: "👤 الملاك",
+                tabTenants: "👥 المستأجرين",
+                tabProperties: "🏡 العقارات",
+                tabLeases: "📄 العقود",
+                dashboardNote: "🔄 عرض حي مشترك – البيانات مخزنة في Firebase.",
+                printButton: "🖨️ طباعة لوحة التحكم",
+                printLeasesButton: "🖨️ طباعة العقود",
+                leaseId: "رقم العقد",
+                propertyAddress: "عنوان العقار",
+                tenantFlatId: "رقم الشقة (المستأجر)",
+                tenantName: "اسم المستأجر",
+                tenantPhone: "هاتف المستأجر",
+                ownerName: "اسم المالك",
+                ownerPhone: "هاتف المالك",
+                startDate: "البداية",
+                endDate: "النهاية",
+                remainingDays: "المتبقي (أيام)",
+                installment: "القسط",
+                paymentStatus: "حالة الدفع",
+                ejarFees: "رسوم إيجار",
+                contractStatus: "حالة العقد",
+                totalPaid: "💰 إجمالي المدفوع",
+                totalDelayed: "⏳ إجمالي المتأخر",
+                paid: "مدفوع",
+                waiting: "معلق",
+                delayed: "متأخر",
+                selectOwner: "اختر المالك",
+                selectProperty: "اختر العقار",
+                selectTenant: "اختر رقم شقة المستأجر",
+                addOwnerButton: "➕ إضافة مالك",
+                addTenantButton: "➕ إضافة مستأجر",
+                addPropertyButton: "➕ إضافة عقار",
+                addLeaseButton: "➕ إضافة عقد",
+                ownerId: "رقم المالك",
+                name: "الاسم",
+                phone: "الهاتف",
+                flatIdHeader: "رقم الشقة",
+                contractNumber: "رقم العقد",
+                electricityAccountNumber: "رقم حساب الكهرباء",
+                meterNumber: "رقم العداد",
+                propertyId: "رقم العقار",
+                address: "العنوان",
+                totalRent: "الإيجار الكلي",
+                payments: "الدفعات",
+                ejar: "إيجار",
+                contract: "العقد",
+                notes: "ملاحظات",
+                property: "العقار",
+                ejarPaid: "مدفوع",
+                ejarNotPaid: "غير مدفوع",
+                contractActive: "نشط",
+                contractWaiting: "بانتظار الرسوم",
+                contractFailed: "ملغي",
+                ownerNamePlaceholder: "الاسم الكامل",
+                phonePlaceholder: "الهاتف",
+                flatNumberPlaceholder: "الرقم (مثال ١٠١)",
+                tenantNamePlaceholder: "الاسم الكامل",
+                contractNumberPlaceholder: "رقم العقد",
+                electricityAccountPlaceholder: "رقم حساب الكهرباء",
+                meterNumberPlaceholder: "رقم العداد",
+                addressPlaceholder: "العنوان",
+                totalRentPlaceholder: "الإيجار الكلي",
+                numPaymentsPlaceholder: "عدد الدفعات",
+                notesPlaceholder: "ملاحظات",
+                filterByOwner: "تصفية حسب المالك",
+                allOwners: "كل الملاك",
+                filterTenantsNote: "(يظهر المستأجرين في العقود المصفاة)",
+                dragDisabledNote: "السحب معطل عند التصفية"
+            }
+        };
+
+        let currentLang = localStorage.getItem('pm_lang') || 'en';
+        function t(key) { return translations[currentLang][key] || key; }
+
+        function applyLanguage() {
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('langToggle').textContent = currentLang === 'en' ? 'AR' : 'EN';
+            document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+            document.querySelectorAll('#lease-ejarfees option[data-i18n]').forEach(opt => { opt.textContent = t(opt.getAttribute('data-i18n')); });
+            document.querySelectorAll('#lease-contractstatus option[data-i18n]').forEach(opt => { opt.textContent = t(opt.getAttribute('data-i18n')); });
+            refreshAll();
+        }
+        document.getElementById('langToggle').addEventListener('click', () => {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            localStorage.setItem('pm_lang', currentLang);
+            applyLanguage();
+        });
+
+        // ---------- DATA ----------
+        let owners = [], tenants = [], properties = [], leases = [];
+        let flatIdCounter = 0;
+        let ownerFilter = 'all';
+
+        function cleanArray(arr) { return arr.filter(item => item != null && typeof item === 'object'); }
+
+        function loadAllData(callback) {
+            db.ref('/').once('value', snapshot => {
+                const data = snapshot.val() || {};
+                owners = cleanArray(data.owners || []);
+                tenants = cleanArray(data.tenants || []);
+                properties = cleanArray(data.properties || []);
+                leases = cleanArray(data.leases || []);
+                callback();
+            });
+        }
+
+        let initialLoadDone = false;
+        function attachRealtimeListeners() {
+            db.ref('owners').on('value', snap => { owners = cleanArray(snap.val() || []); if(initialLoadDone) refreshAll(); });
+            db.ref('tenants').on('value', snap => { tenants = cleanArray(snap.val() || []); if(initialLoadDone) refreshAll(); });
+            db.ref('properties').on('value', snap => { properties = cleanArray(snap.val() || []); if(initialLoadDone) refreshAll(); });
+            db.ref('leases').on('value', snap => { leases = cleanArray(snap.val() || []); if(initialLoadDone) refreshAll(); });
+            db.ref('counters/flatId').on('value', snap => { flatIdCounter = snap.val() || 0; });
+        }
+
+        function saveAll() { db.ref('/').set({ owners, tenants, properties, leases }); }
+
+        // ---- Filter helpers ----
+        function getFilteredLeases() {
+            if (ownerFilter === 'all') return leases;
+            return leases.filter(lease => {
+                const prop = getPropertyById(lease.propertyId);
+                return prop && prop.ownerId === ownerFilter;
+            });
+        }
+
+        function getFilteredProperties() {
+            if (ownerFilter === 'all') return properties;
+            return properties.filter(prop => prop.ownerId === ownerFilter);
+        }
+
+        function getFilteredTenants() {
+            if (ownerFilter === 'all') return tenants;
+            const filteredLeaseIds = getFilteredLeases().map(l => l.tenantFlatId);
+            return tenants.filter(t => filteredLeaseIds.includes(t.flatId));
+        }
+
+        function applyOwnerFilter(value) {
+            ownerFilter = value;
+            document.getElementById('filter-owner-dashboard').value = value;
+            document.getElementById('filter-owner-leases').value = value;
+            document.getElementById('filter-owner-properties').value = value;
+            document.getElementById('filter-owner-tenants').value = value;
+            document.getElementById('filter-note-dashboard').textContent = value === 'all' ? '' : `(${t('dragDisabledNote')})`;
+            document.getElementById('filter-note-leases').textContent = value === 'all' ? '' : `(${t('dragDisabledNote')})`;
+            refreshAll();
+        }
+
+        function populateOwnerFilterDropdowns() {
+            const options = `<option value="all">${t('allOwners')}</option>` +
+                owners.map(o => `<option value="${o.id}">${o.name} (${o.id})</option>`).join('');
+            document.getElementById('filter-owner-dashboard').innerHTML = options;
+            document.getElementById('filter-owner-leases').innerHTML = options;
+            document.getElementById('filter-owner-properties').innerHTML = options;
+            document.getElementById('filter-owner-tenants').innerHTML = options;
+            if (ownerFilter !== 'all' && !owners.some(o => o.id === ownerFilter)) {
+                ownerFilter = 'all';
+                applyOwnerFilter('all');
+            } else {
+                document.getElementById('filter-owner-dashboard').value = ownerFilter;
+                document.getElementById('filter-owner-leases').value = ownerFilter;
+                document.getElementById('filter-owner-properties').value = ownerFilter;
+                document.getElementById('filter-owner-tenants').value = ownerFilter;
+            }
+        }
+
+        // ----- Other helpers -----
+        function generatePayments(totalRent, numPayments, startDate) {
+            const amount = totalRent / numPayments;
+            const payments = [];
+            const start = new Date(startDate);
+            for (let i = 0; i < numPayments; i++) {
+                const due = new Date(start);
+                due.setMonth(start.getMonth() + i);
+                payments.push({ dueDate: due.toISOString().slice(0, 10), amount: Math.round(amount * 100) / 100, status: 'waiting' });
+            }
+            return payments;
+        }
+
+        function getOwnerById(id) { return owners.find(o => o.id === id); }
+        function getTenantByFlatId(flatId) { return tenants.find(t => t.flatId === flatId); }
+        function getPropertyById(id) { return properties.find(p => p.id === id); }
+
+        function nextId(prefix, list, key = 'id') {
+            const valid = list.filter(item => item && typeof item[key] === 'string');
+            if (!valid.length) return prefix + '001';
+            const nums = valid.map(item => parseInt(item[key].replace(prefix, '')) || 0);
+            return prefix + String(Math.max(...nums) + 1).padStart(3, '0');
+        }
+
+        function addTenant() {
+            const name = document.getElementById('tenant-name').value.trim();
+            const phone = document.getElementById('tenant-phone').value.trim();
+            const contract = document.getElementById('tenant-contract').value.trim();
+            const electricity = document.getElementById('tenant-electricity').value.trim();
+            const meter = document.getElementById('tenant-meter').value.trim();
+            const flatNumberInput = document.getElementById('tenant-flat-number').value.trim();
+
+            if (!name) return alert('Name required');
+
+            let flatId;
+            if (flatNumberInput === '') {
+                const ref = db.ref('counters/flatId');
+                ref.transaction(current => (current || 0) + 1, (error, committed, snapshot) => {
+                    if (error || !committed) return alert('Failed to generate Flat ID. Try again.');
+                    flatId = `F${snapshot.val().toString().padStart(3, '0')}`;
+                    finalizeAddTenant(flatId);
+                });
+            } else {
+                const num = parseInt(flatNumberInput);
+                if (isNaN(num) || num < 1) return alert('Please enter a valid positive number for Flat ID.');
+                flatId = `F${num.toString().padStart(3, '0')}`;
+                if (tenants.some(t => t.flatId === flatId)) {
+                    return alert(`Flat ID ${flatId} already exists. Choose a different number.`);
+                }
+                const counterRef = db.ref('counters/flatId');
+                counterRef.transaction(current => Math.max(current || 0, num));
+                finalizeAddTenant(flatId);
+            }
+        }
+
+        function finalizeAddTenant(flatId) {
+            const name = document.getElementById('tenant-name').value.trim();
+            const phone = document.getElementById('tenant-phone').value.trim();
+            const contract = document.getElementById('tenant-contract').value.trim();
+            const electricity = document.getElementById('tenant-electricity').value.trim();
+            const meter = document.getElementById('tenant-meter').value.trim();
+            tenants.push({ flatId, name, phone, contractNumber: contract, electricityNumber: electricity, meterNumber: meter });
+            saveAll();
+            clearForm(['tenant-name','tenant-phone','tenant-contract','tenant-electricity','tenant-meter','tenant-flat-number']);
+        }
+
+        function addOwner() {
+            const name = document.getElementById('owner-name').value.trim();
+            const phone = document.getElementById('owner-phone').value.trim();
+            if (!name) return alert('Name required');
+            owners.push({ id: nextId('O', owners), name, phone });
+            saveAll(); clearForm(['owner-name','owner-phone']);
+        }
+
+        function addProperty() {
+            const address = document.getElementById('property-address').value.trim();
+            const ownerId = document.getElementById('property-owner-id').value;
+            if (!address || !ownerId) return alert('Address and Owner required');
+            properties.push({ id: nextId('P', properties), address, ownerId });
+            saveAll(); clearForm(['property-address']); document.getElementById('property-owner-id').value='';
+        }
+
+        function addLease() {
+            const propertyId = document.getElementById('lease-property-id').value;
+            const tenantFlatId = document.getElementById('lease-tenant-flatid').value;
+            const start = document.getElementById('lease-start').value;
+            const end = document.getElementById('lease-end').value;
+            const totalRent = parseFloat(document.getElementById('lease-totalrent').value);
+            const numPayments = parseInt(document.getElementById('lease-numpayments').value);
+            const ejari = document.getElementById('lease-ejarfees').value;
+            const contract = document.getElementById('lease-contractstatus').value;
+            const notes = document.getElementById('lease-notes').value.trim();
+            if (!propertyId || !tenantFlatId || !start || !end || isNaN(totalRent) || !numPayments) return alert('All fields required');
+            const id = nextId('L', leases);
+            const payments = generatePayments(totalRent, numPayments, start);
+            leases.push({ id, propertyId, tenantFlatId, start, end, totalRent, numberOfPayments: numPayments, payments, ejariFeeStatus: ejari, contractStatus: contract, notes });
+            saveAll();
+            clearForm(['lease-start','lease-end','lease-totalrent','lease-numpayments','lease-notes']);
+            document.getElementById('lease-property-id').value='';
+            document.getElementById('lease-tenant-flatid').value='';
+            document.getElementById('lease-ejarfees').value='not paid';
+            document.getElementById('lease-contractstatus').value='waiting fees';
+        }
+
+        function deleteOwner(id) { if(!confirm('Delete owner?')) return; owners = owners.filter(o => o.id!==id); saveAll(); }
+        function deleteTenant(flatId) { if(!confirm('Delete tenant?')) return; tenants = tenants.filter(t => t.flatId!==flatId); leases = leases.filter(l => l.tenantFlatId!==flatId); saveAll(); }
+        function deleteProperty(id) { if(!confirm('Delete property? Related leases will be removed.')) return; leases = leases.filter(l => l.propertyId!==id); properties = properties.filter(p => p.id!==id); saveAll(); }
+        function deleteLease(id) { if(!confirm('Delete lease?')) return; leases = leases.filter(l => l.id!==id); saveAll(); }
+
+        function cyclePaymentStatus(leaseId, paymentIndex) {
+            const lease = leases.find(l => l.id === leaseId);
+            if (!lease) return;
+            const current = lease.payments[paymentIndex].status;
+            const next = current === 'paid' ? 'waiting' : current === 'waiting' ? 'delayed' : 'paid';
+            lease.payments[paymentIndex].status = next;
+            saveAll();
+        }
+
+        function updateLeaseNotes(leaseId, newNotes) {
+            const lease = leases.find(l => l.id === leaseId);
+            if (lease) { lease.notes = newNotes; saveAll(); }
+        }
+
+        // New: update lease dates (start/end)
+        function updateLeaseDate(leaseId, field, newValue) {
+            const lease = leases.find(l => l.id === leaseId);
+            if (lease) {
+                lease[field] = newValue;
+                // Recalculate payments if start date changes? Not automatically, but can be done manually.
+                saveAll();
+            }
+        }
+
+        function clearForm(ids) { ids.forEach(id => document.getElementById(id).value=''); }
+
+        // ---------- DRAG & DROP REORDER ----------
+        function initDragAndDrop(tableId, arrayName) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            const tbody = table.querySelector('tbody');
+            const dragHandleSelector = '.drag-handle';
+            let dragEnabled = true;
+
+            function updateDragState() {
+                dragEnabled = ownerFilter === 'all';
+                const handles = tbody.querySelectorAll(dragHandleSelector);
+                handles.forEach(h => h.setAttribute('draggable', dragEnabled));
+                if (!dragEnabled) {
+                    handles.forEach(h => h.style.cursor = 'default');
+                } else {
+                    handles.forEach(h => h.style.cursor = 'grab');
+                }
+            }
+
+            tbody.addEventListener('dragstart', function(e) {
+                if (!dragEnabled) { e.preventDefault(); return; }
+                const dragHandle = e.target.closest(dragHandleSelector);
+                if (!dragHandle) return;
+                const row = dragHandle.closest('tr');
+                if (!row) return;
+                e.dataTransfer.setData('text/plain', row.dataset.index);
+                row.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            tbody.addEventListener('dragend', function(e) {
+                const row = e.target.closest('tr');
+                if (row) row.classList.remove('dragging');
+                tbody.querySelectorAll('tr').forEach(tr => tr.classList.remove('drag-over'));
+            });
+
+            tbody.addEventListener('dragover', function(e) {
+                if (!dragEnabled) return;
+                e.preventDefault();
+                const targetRow = e.target.closest('tr');
+                if (!targetRow) return;
+                const draggedRow = tbody.querySelector('tr.dragging');
+                if (!draggedRow || targetRow === draggedRow) return;
+                targetRow.classList.add('drag-over');
+                e.dataTransfer.dropEffect = 'move';
+            });
+
+            tbody.addEventListener('dragleave', function(e) {
+                const targetRow = e.target.closest('tr');
+                if (targetRow) targetRow.classList.remove('drag-over');
+            });
+
+            tbody.addEventListener('drop', function(e) {
+                if (!dragEnabled) return;
+                e.preventDefault();
+                const targetRow = e.target.closest('tr');
+                const draggedIndex = e.dataTransfer.getData('text/plain');
+                if (!targetRow || !draggedIndex) return;
+                const targetIndex = targetRow.dataset.index;
+                if (draggedIndex === targetIndex) return;
+                const from = parseInt(draggedIndex);
+                const to = parseInt(targetIndex);
+                if (isNaN(from) || isNaN(to)) return;
+                if (arrayName === 'leases' || arrayName === 'dashboard') {
+                    const movedItem = leases.splice(from, 1)[0];
+                    leases.splice(to, 0, movedItem);
+                } else if (arrayName === 'tenants') {
+                    const movedItem = tenants.splice(from, 1)[0];
+                    tenants.splice(to, 0, movedItem);
+                }
+                saveAll();
+            });
+
+            const observer = new MutationObserver(() => updateDragState());
+            observer.observe(tbody, { childList: true });
+            updateDragState();
+        }
+
+        // ---------- RENDERING ----------
+        function renderOwners() {
+            const tbody = document.querySelector('#owners-table tbody');
+            tbody.innerHTML = owners.map(o => `<tr><td>${o.id}</td><td>${o.name}</td><td>${o.phone||'-'}</td>
+                <td><button class="delete-btn" onclick="deleteOwner('${o.id}')">🗑️</button></td></tr>`).join('');
+            const sel = document.getElementById('property-owner-id');
+            sel.innerHTML = `<option value="">${t('selectOwner')}</option>` + owners.map(o => `<option value="${o.id}">${o.name} (${o.id})</option>`).join('');
+            populateOwnerFilterDropdowns();
+        }
+
+        function renderTenants() {
+            const filtered = getFilteredTenants();
+            const tbody = document.querySelector('#tenants-table tbody');
+            tbody.innerHTML = filtered.map((t, index) => `<tr data-index="${index}">
+                <td><span class="drag-handle" draggable="true">⋮⋮</span></td>
+                <td>${t.flatId}</td><td>${t.name}</td><td>${t.phone||'-'}</td>
+                <td>${t.contractNumber||'-'}</td><td>${t.electricityNumber||'-'}</td><td>${t.meterNumber||'-'}</td>
+                <td><button class="delete-btn" onclick="deleteTenant('${t.flatId}')">🗑️</button></td></tr>`).join('');
+            const sel = document.getElementById('lease-tenant-flatid');
+            sel.innerHTML = `<option value="">${t('selectTenant')}</option>` + tenants.map(ten => `<option value="${ten.flatId}">${ten.flatId} - ${ten.name}</option>`).join('');
+            initDragAndDrop('tenants-table', 'tenants');
+        }
+
+        function renderProperties() {
+            const filtered = getFilteredProperties();
+            const tbody = document.querySelector('#properties-table tbody');
+            tbody.innerHTML = filtered.map(p => {
+                const owner = getOwnerById(p.ownerId);
+                return `<tr><td>${p.id}</td><td>${p.address}</td><td>${p.ownerId}</td><td>${owner?owner.name:'?'}</td>
+                    <td><button class="delete-btn" onclick="deleteProperty('${p.id}')">🗑️</button></td></tr>`;
+            }).join('');
+            const sel = document.getElementById('lease-property-id');
+            sel.innerHTML = `<option value="">${t('selectProperty')}</option>` + properties.map(p => `<option value="${p.id}">${p.address} (${p.id})</option>`).join('');
+        }
+
+        function renderLeases() {
+            const filtered = getFilteredLeases();
+            const tbody = document.querySelector('#leases-table tbody');
+            tbody.innerHTML = filtered.map((l, index) => {
+                const prop = getPropertyById(l.propertyId);
+                const tenant = getTenantByFlatId(l.tenantFlatId);
+                const installment = (l.totalRent / l.numberOfPayments).toFixed(2);
+                const paidCount = l.payments.filter(p => p.status==='paid').length;
+
+                let paymentHtml = '<div class="payment-summary">';
+                l.payments.forEach((p, i) => {
+                    const statusClass = p.status;
+                    const shortLabel = statusClass === 'paid' ? 'P' : statusClass === 'waiting' ? 'W' : 'D';
+                    paymentHtml += `<span class="payment-badge ${statusClass}" onclick="cyclePaymentStatus('${l.id}',${i})" title="Click to cycle: ${t(p.status)}">${shortLabel}</span>`;
+                });
+                paymentHtml += `<span style="margin-left:6px; font-weight:600;">${paidCount}/${l.numberOfPayments} ${t('paid')}</span>`;
+                paymentHtml += '</div>';
+
+                const ejarText = l.ejariFeeStatus === 'paid' ? t('ejarPaid') : t('ejarNotPaid');
+                let contractText = l.contractStatus === 'active' ? t('contractActive') : l.contractStatus === 'waiting fees' ? t('contractWaiting') : t('contractFailed');
+
+                return `<tr data-index="${index}">
+                    <td><span class="drag-handle" draggable="true">⋮⋮</span></td>
+                    <td>${l.id}</td><td>${prop?prop.address:'?'}</td><td>${l.tenantFlatId}</td><td>${tenant?tenant.name:'?'}</td>
+                    <td><span contenteditable="true" class="editable-date" onblur="updateLeaseDate('${l.id}','start', this.textContent.trim())">${l.start}</span></td>
+                    <td><span contenteditable="true" class="editable-date" onblur="updateLeaseDate('${l.id}','end', this.textContent.trim())">${l.end}</span></td>
+                    <td>${CURRENCY_ICON}${l.totalRent.toFixed(2)}</td><td>${CURRENCY_ICON}${installment}</td>
+                    <td>${paymentHtml}</td><td>${ejarText}</td><td>${contractText}</td>
+                    <td><span contenteditable="true" class="editable-notes" data-placeholder="${t('notesPlaceholder')}" onblur="updateLeaseNotes('${l.id}', this.textContent.trim())">${l.notes||''}</span></td>
+                    <td><button class="delete-btn" onclick="deleteLease('${l.id}')">🗑️</button></td></tr>`;
+            }).join('');
+            initDragAndDrop('leases-table', 'leases');
+        }
+
+        function renderDashboard() {
+            const filtered = getFilteredLeases();
+            const tbody = document.querySelector('#dashboard-table tbody');
+            let totalPaid = 0, totalDelayed = 0;
+            tbody.innerHTML = filtered.map((l, index) => {
+                const prop = getPropertyById(l.propertyId);
+                const tenant = getTenantByFlatId(l.tenantFlatId);
+                if (!prop || !tenant) return '';
+                const owner = getOwnerById(prop.ownerId);
+                const remaining = Math.max(0, Math.ceil((new Date(l.end) - new Date()) / (1000*60*60*24)));
+                const installment = (l.totalRent / l.numberOfPayments).toFixed(2);
+                const paid = l.payments.filter(p => p.status==='paid').length;
+                const waiting = l.payments.filter(p => p.status==='waiting').length;
+                const delayed = l.payments.filter(p => p.status==='delayed').length;
+                l.payments.forEach(p => {
+                    if (p.status === 'paid') totalPaid += p.amount;
+                    else if (p.status === 'delayed') totalDelayed += p.amount;
+                });
+
+                let statusBadges = `<span class="badge-summary badge-paid">${paid} ${t('paid')}</span>`;
+                if (waiting) statusBadges += ` <span class="badge-summary badge-waiting">${waiting} ${t('waiting')}</span>`;
+                if (delayed) statusBadges += ` <span class="badge-summary badge-delayed">${delayed} ${t('delayed')}</span>`;
+
+                const ejarText = l.ejariFeeStatus === 'paid' ? t('ejarPaid') : t('ejarNotPaid');
+                let contractText = l.contractStatus === 'active' ? t('contractActive') : l.contractStatus === 'waiting fees' ? t('contractWaiting') : t('contractFailed');
+
+                return `<tr data-index="${index}">
+                    <td><span class="drag-handle" draggable="true">⋮⋮</span></td>
+                    <td>${l.id}</td><td>${prop.address}</td><td>${l.tenantFlatId}</td><td>${tenant.name}</td><td>${tenant.phone||'-'}</td>
+                    <td>${owner?owner.name:'?'}</td><td>${owner?owner.phone:'-'}</td><td>${l.start}</td><td>${l.end}</td>
+                    <td>${remaining} days</td><td>${CURRENCY_ICON}${installment}</td><td>${statusBadges}</td>
+                    <td>${ejarText}</td><td>${contractText}</td>
+                    <td><span contenteditable="true" class="editable-notes" data-placeholder="${t('notesPlaceholder')}" onblur="updateLeaseNotes('${l.id}', this.textContent.trim())">${l.notes||''}</span></td>
+                </tr>`;
+            }).join('');
+            document.getElementById('dashboard-summary').innerHTML = `
+                <div>${t('totalPaid')}: ${CURRENCY_ICON}${totalPaid.toFixed(2)}</div>
+                <div>${t('totalDelayed')}: ${CURRENCY_ICON}${totalDelayed.toFixed(2)}</div>
+            `;
+            initDragAndDrop('dashboard-table', 'dashboard');
+        }
+
+        function refreshAll() {
+            renderOwners(); renderTenants(); renderProperties(); renderLeases(); renderDashboard();
+        }
+
+        // Print leases function
+        function printLeases() {
+            document.body.classList.add('printing-leases');
+            window.print();
+        }
+        window.addEventListener('afterprint', () => {
+            document.body.classList.remove('printing-leases');
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        loadAllData(() => {
+            initialLoadDone = true;
+            applyLanguage();
+            attachRealtimeListeners();
+        });
+    </script>
+</body>
+</html>
